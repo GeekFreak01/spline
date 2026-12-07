@@ -3497,13 +3497,12 @@ function groupsBodyHTML() {
   const q = kg.search.trim().toLowerCase();
   const shown = names.filter((n) => !q || n.toLowerCase().includes(q) || groups.get(n).some((g) => charOf(g).toLowerCase() === q));
   if (kg.current === null || (kg.current && !groups.has(kg.current))) kg.current = names[0] ?? '';
-  const tab = (id, label) => `<button type="button" role="tab" data-kg-side="${id}" aria-selected="${side === id}">${esc(t(label))}</button>`;
+  const tab = (id, label, tip) => `<button type="button" role="tab" data-kg-side="${id}" aria-selected="${side === id}" data-tip="${esc(t(tip))}">${esc(t(label))}</button>`;
   const head = `<div class="kg-top">
-      <div class="seg" role="tablist">${tab('left', 'kgSideLeft')}${tab('right', 'kgSideRight')}</div>
+      <div class="seg" role="tablist">${tab('left', 'kgSideLeft', 'kgLeftSidesHint')}${tab('right', 'kgSideRight', 'kgRightSidesHint')}</div>
       <input type="search" id="kgSearch" placeholder="${esc(t('kgSearch'))}" aria-label="${esc(t('kgSearch'))}" value="${esc(kg.search)}">
       ${names.length ? `<button type="button" class="btn" data-sg-open>${icon('kerning', 15)}<span>${esc(t('sgMenu'))}</span></button>` : ''}
-    </div>
-    <p class="hint">${esc(t(side === 'left' ? 'kgLeftSidesHint' : 'kgRightSidesHint'))}</p>`;
+    </div>`;
 
   // No groups yet: a clear way to start instead of a wall of letters.
   if (!names.length) {

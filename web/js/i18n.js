@@ -76,6 +76,7 @@ const dict = {
     kgDeselect: 'Снять выделение', kgSelectHint: 'Щёлкните буквы, чтобы выбрать их',
     kgDropNew: 'Перетащите сюда — новая группа', kgLeftSides: 'Левые стороны букв', kgRightSides: 'Правые стороны букв',
     
+    kgLeftSidesHint: 'Левая сторона буквы встречается с буквой перед ней: в «То» это левая сторона «о».',
     kgRightSidesHint: 'Правая сторона буквы встречается с буквой после неё: в «То» это правая сторона «Т».',
     kernLeftLetter: 'Левая буква «{c}»', kernRightLetter: 'Правая буква «{c}»',
     kernScopeLabel: 'Для кого значение', kernWholeGroup: 'Вся группа', kernOnly: 'Только «{c}»',
@@ -389,6 +390,7 @@ pvBlur: 'Размыть: виден ритм и цвет текста, а не �
     kgDeselect: 'Deselect', kgSelectHint: 'Click letters to select them',
     kgDropNew: 'Drop here for a new group', kgLeftSides: 'Left sides of letters', kgRightSides: 'Right sides of letters',
     
+    kgLeftSidesHint: 'The left side of a letter meets the letter before it: in “To” it is the left side of “o”.',
     kgRightSidesHint: 'The right side of a letter meets the letter after it: in “To” it is the right side of “T”.',
     kernLeftLetter: 'Left letter “{c}”', kernRightLetter: 'Right letter “{c}”',
     kernScopeLabel: 'Who the value is for', kernWholeGroup: 'Whole group', kernOnly: 'Only “{c}”',
