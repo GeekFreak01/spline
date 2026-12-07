@@ -72,6 +72,9 @@ type server struct {
 	// cookie): without it the API answers nobody, so another program or
 	// user on this computer cannot read or overwrite the open file.
 	token string
+	// agent is the line for an AI agent working in this window (see
+	// agent_live.go).
+	agent *agentHub
 }
 
 func main() {
@@ -150,6 +153,8 @@ func main() {
 		shown += *view
 	}
 	fmt.Printf("Spline %s: %s\n", version, shown)
+	s.agent = newAgentHub()
+	defer s.agent.announce(s.port)()
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- http.Serve(ln, s.routes()) }()
 
@@ -242,6 +247,9 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("/api/open-page", s.handleOpenPage)
 	mux.HandleFunc("/api/import-font", handleImportFont)
 	mux.HandleFunc("/api/install-font", s.handleInstallFont)
+	if s.agent != nil {
+		s.agent.routes(mux, s)
+	}
 	return s.guard(mux)
 }
 

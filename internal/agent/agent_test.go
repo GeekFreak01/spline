@@ -160,3 +160,29 @@ func TestParsePath(t *testing.T) {
 		t.Error("a path without M was accepted")
 	}
 }
+
+// Only what changed goes to the window: outlines and widths, new glyphs,
+// font info and kerning.
+func TestPatch(t *testing.T) {
+	d := NewDoc("", "P", "AB")
+	before, _ := deep(d.raw).(map[string]any)
+	if p := patch(before, d.raw); len(p) != 0 {
+		t.Fatalf("no change gave %v", p)
+	}
+	a, _ := d.Glyph("A")
+	cs, _ := ParsePath("M0 0h100v100h-100z")
+	setContours(a, cs)
+	d.addChar('C')
+	d.info()["xHeight"] = 480.0
+	d.raw["kerning"] = map[string]any{"A": map[string]any{"B": -20.0}}
+	p := patch(before, d.raw)
+	if g, _ := p["glyphs"].([]any); len(g) != 1 || g[0].(map[string]any)["name"] != "A" {
+		t.Errorf("glyphs: %v", p["glyphs"])
+	}
+	if ad, _ := p["added"].([]any); len(ad) != 1 || ad[0].(map[string]any)["name"] != "C" {
+		t.Errorf("added: %v", p["added"])
+	}
+	if p["info"] == nil || p["kerning"] == nil {
+		t.Errorf("info or kerning missing: %v", p)
+	}
+}

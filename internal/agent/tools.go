@@ -16,6 +16,7 @@ import (
 
 type session struct {
 	doc     *Doc
+	live    *window // connected to an open Spline window
 	version string
 }
 
@@ -58,7 +59,7 @@ func (s *session) need() (*Doc, error) {
 	return s.doc, nil
 }
 
-var tools map[string]tool
+var tools = map[string]tool{}
 var toolOrder []string
 
 func toolList() []map[string]any {
@@ -88,7 +89,6 @@ func add(name string, t tool) {
 const latinBasic = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?-'\"()"
 
 func init() {
-	tools = map[string]tool{}
 
 	add("font_new", tool{
 		desc: "Create a new empty font and make it the open one. It is written to path right away (refused if the file exists, unless overwrite is true).",
@@ -580,7 +580,14 @@ func describeGlyph(g map[string]any) toolResult {
 func summary(d *Doc) (toolResult, error) {
 	info := d.info()
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s — %s\n", info["familyName"], d.Path)
+	where := d.Path
+	if d.live {
+		where = "open in the Spline window"
+		if d.label != "" {
+			where += ": " + d.label
+		}
+	}
+	fmt.Fprintf(&b, "%s — %s\n", info["familyName"], where)
 	fmt.Fprintf(&b, "Units per em %g, ascender %g, cap height %g, x-height %g, descender %g.\n",
 		d.num("unitsPerEm", 1000), d.num("ascender", 800), d.num("capHeight", 700), d.num("xHeight", 500), d.num("descender", -200))
 	if _, ok := d.raw["masters"]; ok {

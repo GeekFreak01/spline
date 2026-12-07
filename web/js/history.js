@@ -97,6 +97,11 @@ export class History {
 
   // Call right before deleting the glyphs named in names: undo brings them
   // back in their places, with the rules that used them.
+  // Glyphs just added (by the agent): undo removes them again.
+  pushAdded(project, names) {
+    if (names.length) this.#add(this.#mark({ glyphSet: { drop: names }, rules: rulesSnap(project) }));
+  }
+
   pushRemoval(project, names) {
     const add = project.glyphs.map((g, i) => [i, g]).filter(([, g]) => names.has(g.name)).map(([i, g]) => [i, structuredClone(g)]);
     if (add.length) this.#add(this.#mark({ glyphSet: { add }, rules: rulesSnap(project) }));

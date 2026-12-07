@@ -6270,6 +6270,82 @@ function refreshLang() {
 }
 onLangChange(refreshLang);
 
+// ================================================================ AI agent in this window
+
+// An agent connected with `spline mcp` works in the open font: the window
+// takes its commands from the local server, applies them as ordinary undo
+// steps (Ctrl+Z takes them back) and answers. Not on the website.
+function agentEditable() {
+  return saveForm(saveSmart(app.project)) === app.project; // the default master, no smart part being drawn
+}
+
+async function agentRun(cmd) {
+  if (cmd.op === 'snapshot') {
+    return { project: JSON.parse(projectJSON()), file: app.serverFile || '', fileName: app.fileName || '', editable: agentEditable(), current: app.mode === 'editor' ? app.current?.name || '' : '' };
+  }
+  if (cmd.op === 'apply') return agentApply(cmd.data || {});
+  if (cmd.op === 'save') {
+    if (!app.serverFile) throw new Error('the window has no file on disk yet: save it in Spline first, or give font_save a path');
+    await save();
+    if (app.dirty) throw new Error('the window did not save the file');
+    return { file: app.serverFile };
+  }
+  throw new Error(`unknown command ${cmd.op}`);
+}
+
+function agentApply({ glyphs = [], added = [], info = null, kerning = null }) {
+  if (!agentEditable()) throw new Error('in the window, another master or a smart part is being edited: switch back to the default master first');
+  endTransform();
+  const p = app.project;
+  const names = [];
+  app.history.group(() => {
+    for (const src of glyphs) {
+      const g = findGlyph(src.name);
+      if (!g) continue;
+      app.history.push(g); // a locked glyph refuses here
+      g.contours = src.contours || [];
+      if (Number.isFinite(src.advance)) g.advance = src.advance;
+      names.push(g.name);
+    }
+    const fresh = added.filter((g) => g && typeof g.name === 'string' && !findGlyph(g.name));
+    if (fresh.length) {
+      p.glyphs.push(...validateProject({ format: 'spline', version: 1, glyphs: structuredClone(fresh) }).glyphs);
+      app.history.pushAdded(p, fresh.map((g) => g.name));
+      names.push(...fresh.map((g) => g.name));
+    }
+    if (kerning) { app.history.pushKerning(p); p.kerning = kerning; }
+  });
+  if (info) for (const k of ['familyName', 'styleName', 'designer', 'version', 'ascender', 'capHeight', 'xHeight', 'descender']) if (k in info) p.info[k] = info[k];
+  markChanged();
+  if (app.mode === 'editor' && names.includes(app.current?.name)) { editor.sel.clear(); editor.render(); renderGlyphPanel(); }
+  renderAll();
+  if (app.mode === 'kern') { kernView.render(); renderKernPanel(); }
+  const what = [...names.slice(0, 8), ...(kerning ? [t('agentKerning')] : []), ...(info ? [t('agentInfo')] : [])];
+  if (what.length) toast(t('agentEdited', { list: what.join(', ') + (names.length > 8 ? '…' : '') }));
+  return { changed: names };
+}
+
+async function agentLoop() {
+  if (app.platform?.web) return;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (;;) {
+    let cmd = null;
+    try {
+      const r = await fetch('/api/agent/next', { headers: { 'X-Spline': '1' } });
+      if (r.status === 204) continue;
+      if (!r.ok) { await pause(5000); continue; }
+      cmd = await r.json();
+    } catch { await pause(5000); continue; }
+    let reply;
+    try { reply = { ok: true, result: await agentRun(cmd) }; } catch (err) {
+      reply = { ok: false, error: err instanceof LockedError ? `glyph ${err.glyph} is locked in Spline` : err.message || String(err) };
+    }
+    try {
+      await fetch('/api/agent/done', { method: 'POST', headers: { 'X-Spline': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ id: cmd.id, ...reply }) });
+    } catch { /* the agent's call times out */ }
+  }
+}
+
 async function start() {
   document.documentElement.dataset.theme = store.get('spline.theme', 'dark');
   fillIcons();
@@ -6284,6 +6360,7 @@ async function start() {
     web: !!session?.web, privacy: !!session?.privacy, // hosted website (spline --web)
     version: session?.version || '',
   };
+  agentLoop();
 
   let loaded = false;
   if (session?.filePath) {

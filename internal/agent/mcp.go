@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 )
 
@@ -121,7 +122,13 @@ func (s *session) handle(req request) (any, *rpcError) {
 				return toolResult{Content: []content{{Type: "text", Text: "arguments must be an object"}}, IsError: true}, nil
 			}
 		}
-		res, err := t.run(s, args)
+		var res toolResult
+		var err error
+		if s.live != nil && !strings.HasPrefix(p.Name, "window_") {
+			res, err = s.runLive(p.Name, t, args)
+		} else {
+			res, err = t.run(s, args)
+		}
 		if err != nil {
 			return toolResult{Content: []content{{Type: "text", Text: err.Error()}}, IsError: true}, nil
 		}
@@ -132,4 +139,5 @@ func (s *session) handle(req request) (any, *rpcError) {
 
 const instructions = `Spline is a font editor. Coordinates are font units with y going UP: the baseline is y=0, cap height and x-height come from font_info (usually 700 and 500 of a 1000-unit em), descenders go below 0.
 Workflow: font_new or font_open -> glyph_draw each glyph with SVG path data (outer shapes and holes in one path; directions are fixed automatically) -> glyph_metrics for sidebearings -> render to look at the result -> kerning_set for pairs -> font_save (.sp, opens in the Spline window) and font_export (TTF/OTF/WOFF2).
-Nothing is written to disk until font_save or font_export.`
+Nothing is written to disk until font_save or font_export.
+Live: if the person has Spline open, window_list and window_connect let you work in that window: every edit shows there at once and can be undone with Ctrl+Z; font_save then saves the window's file.`

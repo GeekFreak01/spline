@@ -22,6 +22,8 @@ type Doc struct {
 	Path  string
 	raw   map[string]any
 	dirty bool
+	live  bool   // the font open in a Spline window (see live.go)
+	label string // its file name there
 }
 
 // Readable names for common symbols, as the editor gives them.
