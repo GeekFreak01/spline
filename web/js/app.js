@@ -226,7 +226,15 @@ function keepFocus(render) {
   // A field in a row of the glyph table: look for it in the same row, not
   // in the first one (that jumped the table to its top).
   const row = el?.closest?.('.trow')?.dataset.name;
+  // Lists inside the panels (kerning pairs, groups) keep their scroll: a
+  // panel built again would show them from the top.
+  const scrolled = [...document.querySelectorAll('.dock *')].filter((e) => e.scrollTop > 0).map((e) => {
+    const sec = e.closest('details[data-sec]')?.dataset.sec;
+    const sel = e.id ? `#${CSS.escape(e.id)}` : e.classList.length ? `${sec ? `details[data-sec="${sec}"] ` : ''}.${[...e.classList].map((c) => CSS.escape(c)).join('.')}` : null;
+    return sel && [sel, e.scrollTop];
+  }).filter(Boolean);
   render();
+  for (const [sel, top] of scrolled) { const e = document.querySelector(`.dock ${sel}`); if (e && e.scrollTop !== top) e.scrollTop = top; }
   if (!key || (el.isConnected && document.activeElement === el)) return; // still there
   const scope = row ? document.querySelector(`.trow[data-name="${CSS.escape(row)}"]`) : document;
   scope?.querySelector(key)?.focus({ preventScroll: true });
