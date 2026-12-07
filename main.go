@@ -18,6 +18,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/GeekFreak01/spline/internal/agent"
 	"io"
 	"io/fs"
 	"net"
@@ -71,9 +72,21 @@ type server struct {
 	// cookie): without it the API answers nobody, so another program or
 	// user on this computer cannot read or overwrite the open file.
 	token string
+	// agent is the line for an AI agent working in this window (see
+	// agent_live.go).
+	agent *agentHub
 }
 
 func main() {
+	// `spline mcp`: an AI agent works with fonts over stdin/stdout (Model
+	// Context Protocol); no window, no server.
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		if err := agent.Serve(os.Stdin, os.Stdout, version); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	port := flag.Int("port", 7878, "port to listen on (127.0.0.1 only)")
 	noBrowser := flag.Bool("no-browser", false, "only start the server, do not open a window")
 	useBrowser := flag.Bool("browser", false, "open the editor in the default web browser instead of an app window")
@@ -140,6 +153,8 @@ func main() {
 		shown += *view
 	}
 	fmt.Printf("Spline %s: %s\n", version, shown)
+	s.agent = newAgentHub()
+	defer s.agent.announce(s.port)()
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- http.Serve(ln, s.routes()) }()
 
@@ -232,6 +247,9 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("/api/open-page", s.handleOpenPage)
 	mux.HandleFunc("/api/import-font", handleImportFont)
 	mux.HandleFunc("/api/install-font", s.handleInstallFont)
+	if s.agent != nil {
+		s.agent.routes(mux, s)
+	}
 	return s.guard(mux)
 }
 
