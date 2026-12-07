@@ -18,6 +18,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/GeekFreak01/spline/internal/agent"
 	"io"
 	"io/fs"
 	"net"
@@ -74,6 +75,15 @@ type server struct {
 }
 
 func main() {
+	// `spline mcp`: an AI agent works with fonts over stdin/stdout (Model
+	// Context Protocol); no window, no server.
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		if err := agent.Serve(os.Stdin, os.Stdout, version); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	port := flag.Int("port", 7878, "port to listen on (127.0.0.1 only)")
 	noBrowser := flag.Bool("no-browser", false, "only start the server, do not open a window")
 	useBrowser := flag.Bool("browser", false, "open the editor in the default web browser instead of an app window")

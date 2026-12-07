@@ -258,6 +258,10 @@ The simple mode stays simple. Everything for serious type work switches on in **
   </tr>
 </table>
 
+## Working with an AI agent
+
+Claude and other MCP agents can work in Spline on their own: `spline mcp` gives them tools to create fonts, draw glyphs, set spacing and kerning, look at the result and save `.sp`, TTF and OTF. How to connect: [docs/agents.md](docs/agents.md).
+
 ## Getting started
 
 **Windows (recommended):** download **`Spline-Setup-<version>.exe`** from [Releases](https://github.com/GeekFreak01/spline/releases/latest) and run it. The installer asks where to install and for whom (just you, without administrator rights, or all users), creates shortcuts and associates `.sp` files with Spline. Uninstall it from Settings → Apps.
