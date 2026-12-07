@@ -2062,7 +2062,8 @@ app.onTransformChange = () => {
 
 function startTransform() {
   if (app.mode !== 'editor') return;
-  if (!editor.startTransform()) { toast(t('nothingToTransform'), 'error'); return; }
+  // One selected point has no size to transform.
+  if (!editor.startTransform()) { toast(t(editor.sel.size ? 'xfNeedMore' : 'nothingToTransform'), 'error'); return; }
   renderTransformOptions();
   updateStatus();
 }
@@ -4314,10 +4315,13 @@ async function mastersDialog() {
       ${loc2(`loc2_${i}`, m.loc2)}
       ${full ? `<input type="number" name="ang${i}" value="${m.italic ? m.italicAngle ?? 10 : 0}" step="0.5" min="-45" max="45" ${i === 0 ? 'disabled' : ''} aria-label="${esc(t('msAngle'))}" title="${esc(t('msAngleTip'))}">` : ''}
       <label class="check"><input type="checkbox" name="del${i}" ${i === 0 ? 'disabled' : ''}>${esc(t('msDelete'))}</label></div>`).join('');
+  // Column captions; with no masters yet they head the new master's fields.
+  const msHead = `<div class="field-row ms-row ms-head${w2 ? ' two' : ''}"><span>${esc(t('msName'))}</span><span>${esc(t('msLoc'))}</span>${w2 ? `<span>${esc(t('msLoc2'))}</span>` : ''}${full ? `<span title="${esc(t('msAngleTip'))}">${esc(t('msAngle'))}</span>` : ''}<span></span></div>`;
   const data = await showDialog({
     title: t('msMasters'),
-    body: `${ms.length ? `<div class="field-row ms-row ms-head${w2 ? ' two' : ''}"><span>${esc(t('msName'))}</span><span>${esc(t('msLoc'))}</span>${w2 ? `<span>${esc(t('msLoc2'))}</span>` : ''}${full ? `<span title="${esc(t('msAngleTip'))}">${esc(t('msAngle'))}</span>` : ''}<span></span></div>${rows}` : ''}
+    body: `${ms.length ? `${msHead}${rows}` : ''}
       <h3>${esc(t('msNew'))}</h3>
+      ${ms.length ? '' : msHead}
       <div class="field-row ms-row${w2 ? ' two' : ''}">
         <input type="text" name="newName" placeholder="Bold" maxlength="40" aria-label="${esc(t('msName'))}">
         <input type="number" name="newLoc" placeholder="700" step="1" aria-label="${esc(t('msLoc'))}">${loc2('newLoc2', '')}${full ? `<input type="number" name="newAng" placeholder="0" step="0.5" min="-45" max="45" aria-label="${esc(t('msAngle'))}" title="${esc(t('msAngleTip'))}">` : ''}<span></span></div>
