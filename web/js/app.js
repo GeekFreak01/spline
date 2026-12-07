@@ -223,8 +223,21 @@ function keepFocus(render) {
   const el = document.activeElement;
   const attrs = el?.matches('input, select, textarea') ? [...el.attributes].filter((a) => a.name.startsWith('data-')) : [];
   const key = el?.id ? `#${CSS.escape(el.id)}` : attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  // A field in a row of the glyph table: look for it in the same row, not
+  // in the first one (that jumped the table to its top).
+  const row = el?.closest?.('.trow')?.dataset.name;
+  // Lists inside the panels (kerning pairs, groups) keep their scroll: a
+  // panel built again would show them from the top.
+  const scrolled = [...document.querySelectorAll('.dock *')].filter((e) => e.scrollTop > 0).map((e) => {
+    const sec = e.closest('details[data-sec]')?.dataset.sec;
+    const sel = e.id ? `#${CSS.escape(e.id)}` : e.classList.length ? `${sec ? `details[data-sec="${sec}"] ` : ''}.${[...e.classList].map((c) => CSS.escape(c)).join('.')}` : null;
+    return sel && [sel, e.scrollTop];
+  }).filter(Boolean);
   render();
-  if (key) document.querySelector(key)?.focus();
+  for (const [sel, top] of scrolled) { const e = document.querySelector(`.dock ${sel}`); if (e && e.scrollTop !== top) e.scrollTop = top; }
+  if (!key || (el.isConnected && document.activeElement === el)) return; // still there
+  const scope = row ? document.querySelector(`.trow[data-name="${CSS.escape(row)}"]`) : document;
+  scope?.querySelector(key)?.focus({ preventScroll: true });
 }
 
 function glyphSVG(g, cls = 'glyph') {
@@ -867,6 +880,36 @@ function tableHTML(list) {
   return `<table class="glyph-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+// Brings the table up to date in place when its rows are the same (one may
+// have been renamed): the cells stay the same elements, so the field being
+// typed in keeps its text and Tab still goes to the next cell. Returns
+// false when the rows changed and the table must be built again.
+function patchTable(old, html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector('table');
+  const a = [...old.querySelectorAll('tr.trow')], b = fresh ? [...fresh.querySelectorAll('tr.trow')] : [];
+  if (!fresh || a.length !== b.length || a.filter((row, i) => row.dataset.name !== b[i].dataset.name).length > 1) return false;
+  old.querySelector('thead')?.replaceWith(fresh.querySelector('thead'));
+  a.forEach((row, i) => {
+    const nb = b[i];
+    if (row.outerHTML === nb.outerHTML) return;
+    row.dataset.name = nb.dataset.name;
+    row.setAttribute('aria-selected', nb.getAttribute('aria-selected'));
+    row.querySelector('.tg').innerHTML = nb.querySelector('.tg').innerHTML;
+    for (const inp of nb.querySelectorAll('[data-cell]')) {
+      const cur = row.querySelector(`[data-cell="${inp.dataset.cell}"]`);
+      if (!cur) continue;
+      for (const at of ['aria-label', 'disabled', 'placeholder', 'data-tip']) {
+        if (inp.hasAttribute(at)) cur.setAttribute(at, inp.getAttribute(at)); else cur.removeAttribute(at);
+      }
+      if (cur === document.activeElement) continue; // being typed in
+      if (inp.type === 'checkbox') cur.checked = inp.hasAttribute('checked'); else cur.value = inp.getAttribute('value') ?? '';
+    }
+  });
+  return true;
+}
+
 function onTableChange(e) {
   const cell = e.target.dataset.cell;
   const row = e.target.closest('.trow');
@@ -887,8 +930,11 @@ function onTableChange(e) {
 
 function renderGrid() {
   if (app.extended && app.gridView === 'table') {
-    $('glyphGrid').classList.add('as-table');
-    $('glyphGrid').innerHTML = tableHTML(visibleGlyphs());
+    const el = $('glyphGrid');
+    el.classList.add('as-table');
+    const html = tableHTML(visibleGlyphs());
+    const old = el.querySelector('table.glyph-table');
+    if (!old || !patchTable(old, html)) el.innerHTML = html;
     return;
   }
   $('glyphGrid').classList.remove('as-table');
@@ -2016,7 +2062,8 @@ app.onTransformChange = () => {
 
 function startTransform() {
   if (app.mode !== 'editor') return;
-  if (!editor.startTransform()) { toast(t('nothingToTransform'), 'error'); return; }
+  // One selected point has no size to transform.
+  if (!editor.startTransform()) { toast(t(editor.sel.size ? 'xfNeedMore' : 'nothingToTransform'), 'error'); return; }
   renderTransformOptions();
   updateStatus();
 }
@@ -3451,13 +3498,12 @@ function groupsBodyHTML() {
   const q = kg.search.trim().toLowerCase();
   const shown = names.filter((n) => !q || n.toLowerCase().includes(q) || groups.get(n).some((g) => charOf(g).toLowerCase() === q));
   if (kg.current === null || (kg.current && !groups.has(kg.current))) kg.current = names[0] ?? '';
-  const tab = (id, label) => `<button type="button" role="tab" data-kg-side="${id}" aria-selected="${side === id}">${esc(t(label))}</button>`;
+  const tab = (id, label, tip) => `<button type="button" role="tab" data-kg-side="${id}" aria-selected="${side === id}" data-tip="${esc(t(tip))}">${esc(t(label))}</button>`;
   const head = `<div class="kg-top">
-      <div class="seg" role="tablist">${tab('left', 'kgSideLeft')}${tab('right', 'kgSideRight')}</div>
+      <div class="seg" role="tablist">${tab('left', 'kgSideLeft', 'kgLeftSidesHint')}${tab('right', 'kgSideRight', 'kgRightSidesHint')}</div>
       <input type="search" id="kgSearch" placeholder="${esc(t('kgSearch'))}" aria-label="${esc(t('kgSearch'))}" value="${esc(kg.search)}">
       ${names.length ? `<button type="button" class="btn" data-sg-open>${icon('kerning', 15)}<span>${esc(t('sgMenu'))}</span></button>` : ''}
-    </div>
-    <p class="hint">${esc(t(side === 'left' ? 'kgLeftSidesHint' : 'kgRightSidesHint'))}</p>`;
+    </div>`;
 
   // No groups yet: a clear way to start instead of a wall of letters.
   if (!names.length) {
@@ -4269,10 +4315,13 @@ async function mastersDialog() {
       ${loc2(`loc2_${i}`, m.loc2)}
       ${full ? `<input type="number" name="ang${i}" value="${m.italic ? m.italicAngle ?? 10 : 0}" step="0.5" min="-45" max="45" ${i === 0 ? 'disabled' : ''} aria-label="${esc(t('msAngle'))}" title="${esc(t('msAngleTip'))}">` : ''}
       <label class="check"><input type="checkbox" name="del${i}" ${i === 0 ? 'disabled' : ''}>${esc(t('msDelete'))}</label></div>`).join('');
+  // Column captions; with no masters yet they head the new master's fields.
+  const msHead = `<div class="field-row ms-row ms-head${w2 ? ' two' : ''}"><span>${esc(t('msName'))}</span><span>${esc(t('msLoc'))}</span>${w2 ? `<span>${esc(t('msLoc2'))}</span>` : ''}${full ? `<span title="${esc(t('msAngleTip'))}">${esc(t('msAngle'))}</span>` : ''}<span></span></div>`;
   const data = await showDialog({
     title: t('msMasters'),
-    body: `${ms.length ? `<div class="field-row ms-row ms-head${w2 ? ' two' : ''}"><span>${esc(t('msName'))}</span><span>${esc(t('msLoc'))}</span>${w2 ? `<span>${esc(t('msLoc2'))}</span>` : ''}${full ? `<span title="${esc(t('msAngleTip'))}">${esc(t('msAngle'))}</span>` : ''}<span></span></div>${rows}` : ''}
+    body: `${ms.length ? `${msHead}${rows}` : ''}
       <h3>${esc(t('msNew'))}</h3>
+      ${ms.length ? '' : msHead}
       <div class="field-row ms-row${w2 ? ' two' : ''}">
         <input type="text" name="newName" placeholder="Bold" maxlength="40" aria-label="${esc(t('msName'))}">
         <input type="number" name="newLoc" placeholder="700" step="1" aria-label="${esc(t('msLoc'))}">${loc2('newLoc2', '')}${full ? `<input type="number" name="newAng" placeholder="0" step="0.5" min="-45" max="45" aria-label="${esc(t('msAngle'))}" title="${esc(t('msAngleTip'))}">` : ''}<span></span></div>

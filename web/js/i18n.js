@@ -76,6 +76,7 @@ const dict = {
     kgDeselect: 'Снять выделение', kgSelectHint: 'Щёлкните буквы, чтобы выбрать их',
     kgDropNew: 'Перетащите сюда — новая группа', kgLeftSides: 'Левые стороны букв', kgRightSides: 'Правые стороны букв',
     
+    kgLeftSidesHint: 'Левая сторона буквы встречается с буквой перед ней: в «То» это левая сторона «о».',
     kgRightSidesHint: 'Правая сторона буквы встречается с буквой после неё: в «То» это правая сторона «Т».',
     kernLeftLetter: 'Левая буква «{c}»', kernRightLetter: 'Правая буква «{c}»',
     kernScopeLabel: 'Для кого значение', kernWholeGroup: 'Вся группа', kernOnly: 'Только «{c}»',
@@ -98,7 +99,7 @@ const dict = {
     toolKnife: 'Нож', tipKnife: 'Проведите линию через фигуру, чтобы разрезать контур. Shift — по 45°. Режется только то, что пересечено насквозь.',
     freeTransform: 'Свободная трансформация',
     tipTransform: 'Углы и стороны — масштаб (Shift — пропорционально, Alt — от центра). За рамкой — поворот (Shift — по 15°). Внутри — перемещение. Enter — применить, Esc — отменить.',
-    knifeMiss: 'Нож должен пройти через фигуру насквозь', nothingToTransform: 'Нечего трансформировать: буква пустая',
+    knifeMiss: 'Нож должен пройти через фигуру насквозь', xfNeedMore: 'Выделите несколько точек или снимите выделение, чтобы трансформировать всю букву', nothingToTransform: 'Нечего трансформировать: буква пустая',
     toolRect: 'Прямоугольник', toolEllipse: 'Эллипс', toolHand: 'Рука', toolText: 'Текст',
     tipSelect: 'Тяните точки и усы. Shift — по 45°. Ctrl/Alt+тянуть ус — только одна сторона; Ctrl/Alt+щелчок по усу — острый угол с этой стороны. Двойной щелчок по линии — новая точка.',
     tipPen: 'Щелчок — угол, протяжка — кривая. Shift — 45°. Щелчок по последней точке — острый выход; Ctrl/Alt+протяжка — только исходящий ус. Щелчок по первой точке замыкает контур.',
@@ -389,6 +390,7 @@ pvBlur: 'Размыть: виден ритм и цвет текста, а не �
     kgDeselect: 'Deselect', kgSelectHint: 'Click letters to select them',
     kgDropNew: 'Drop here for a new group', kgLeftSides: 'Left sides of letters', kgRightSides: 'Right sides of letters',
     
+    kgLeftSidesHint: 'The left side of a letter meets the letter before it: in “To” it is the left side of “o”.',
     kgRightSidesHint: 'The right side of a letter meets the letter after it: in “To” it is the right side of “T”.',
     kernLeftLetter: 'Left letter “{c}”', kernRightLetter: 'Right letter “{c}”',
     kernScopeLabel: 'Who the value is for', kernWholeGroup: 'Whole group', kernOnly: 'Only “{c}”',
@@ -411,7 +413,7 @@ pvBlur: 'Размыть: виден ритм и цвет текста, а не �
     toolKnife: 'Knife', tipKnife: 'Draw a line across a shape to cut the outline. Shift snaps to 45°. Only parts crossed from edge to edge are cut.',
     freeTransform: 'Free Transform',
     tipTransform: 'Corners and sides scale (Shift keeps proportions, Alt from centre). Outside the box rotates (Shift: 15° steps). Inside moves. Enter applies, Esc cancels.',
-    knifeMiss: 'The knife has to cross the shape from edge to edge', nothingToTransform: 'Nothing to transform: the glyph is empty',
+    knifeMiss: 'The knife has to cross the shape from edge to edge', xfNeedMore: 'Select several points, or clear the selection to transform the whole glyph', nothingToTransform: 'Nothing to transform: the glyph is empty',
     toolRect: 'Rectangle', toolEllipse: 'Ellipse', toolHand: 'Hand', toolText: 'Text',
     tipSelect: 'Drag points and handles. Shift snaps to 45°. Ctrl/Alt+drag a handle moves one side only; Ctrl/Alt+click a handle makes that side sharp. Double-click a line to add a point.',
     tipPen: 'Click for a corner, drag for a curve. Shift snaps to 45°. Click the last point for a sharp exit; Ctrl/Alt+drag sets only the outgoing handle. Click the first point to close.',
