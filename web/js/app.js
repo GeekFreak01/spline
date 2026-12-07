@@ -223,8 +223,13 @@ function keepFocus(render) {
   const el = document.activeElement;
   const attrs = el?.matches('input, select, textarea') ? [...el.attributes].filter((a) => a.name.startsWith('data-')) : [];
   const key = el?.id ? `#${CSS.escape(el.id)}` : attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  // A field in a row of the glyph table: look for it in the same row, not
+  // in the first one (that jumped the table to its top).
+  const row = el?.closest?.('.trow')?.dataset.name;
   render();
-  if (key) document.querySelector(key)?.focus();
+  if (!key || (el.isConnected && document.activeElement === el)) return; // still there
+  const scope = row ? document.querySelector(`.trow[data-name="${CSS.escape(row)}"]`) : document;
+  scope?.querySelector(key)?.focus({ preventScroll: true });
 }
 
 function glyphSVG(g, cls = 'glyph') {
@@ -867,6 +872,36 @@ function tableHTML(list) {
   return `<table class="glyph-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+// Brings the table up to date in place when its rows are the same (one may
+// have been renamed): the cells stay the same elements, so the field being
+// typed in keeps its text and Tab still goes to the next cell. Returns
+// false when the rows changed and the table must be built again.
+function patchTable(old, html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const fresh = tpl.content.querySelector('table');
+  const a = [...old.querySelectorAll('tr.trow')], b = fresh ? [...fresh.querySelectorAll('tr.trow')] : [];
+  if (!fresh || a.length !== b.length || a.filter((row, i) => row.dataset.name !== b[i].dataset.name).length > 1) return false;
+  old.querySelector('thead')?.replaceWith(fresh.querySelector('thead'));
+  a.forEach((row, i) => {
+    const nb = b[i];
+    if (row.outerHTML === nb.outerHTML) return;
+    row.dataset.name = nb.dataset.name;
+    row.setAttribute('aria-selected', nb.getAttribute('aria-selected'));
+    row.querySelector('.tg').innerHTML = nb.querySelector('.tg').innerHTML;
+    for (const inp of nb.querySelectorAll('[data-cell]')) {
+      const cur = row.querySelector(`[data-cell="${inp.dataset.cell}"]`);
+      if (!cur) continue;
+      for (const at of ['aria-label', 'disabled', 'placeholder', 'data-tip']) {
+        if (inp.hasAttribute(at)) cur.setAttribute(at, inp.getAttribute(at)); else cur.removeAttribute(at);
+      }
+      if (cur === document.activeElement) continue; // being typed in
+      if (inp.type === 'checkbox') cur.checked = inp.hasAttribute('checked'); else cur.value = inp.getAttribute('value') ?? '';
+    }
+  });
+  return true;
+}
+
 function onTableChange(e) {
   const cell = e.target.dataset.cell;
   const row = e.target.closest('.trow');
@@ -887,8 +922,11 @@ function onTableChange(e) {
 
 function renderGrid() {
   if (app.extended && app.gridView === 'table') {
-    $('glyphGrid').classList.add('as-table');
-    $('glyphGrid').innerHTML = tableHTML(visibleGlyphs());
+    const el = $('glyphGrid');
+    el.classList.add('as-table');
+    const html = tableHTML(visibleGlyphs());
+    const old = el.querySelector('table.glyph-table');
+    if (!old || !patchTable(old, html)) el.innerHTML = html;
     return;
   }
   $('glyphGrid').classList.remove('as-table');
